@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>طلبات المحل</title>
+<meta name="claude:search" content="صفحة طلبات لمحل خضرة وبقالة. يختار الزبون الأغراض ويرسل طلبه عبر واتساب. A simple grocery and vegetable shop ordering page with a cart.">
+<style>
+:root{--bg:#f3f7f1;--card:#fff;--ink:#14261a;--mut:#5c6f61;--line:#d5e2d3;--green:#17663a;--on:#fff;--pick:#e4f3dc;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1a13;--card:#17241b;--ink:#e8f2e9;--mut:#9db3a2;--line:#2c4033;--green:#57c47e;--on:#082412;--pick:#213a28;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1a13;--card:#17241b;--ink:#e8f2e9;--mut:#9db3a2;--line:#2c4033;--green:#57c47e;--on:#082412;--pick:#213a28;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tahoma,Arial,sans-serif;padding-bottom:90px}
+header{background:var(--green);color:var(--on);padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px}
+h1{margin:0;font-size:1.5rem}header p{margin:0}
+main{max-width:640px;margin:auto;padding:12px}
+input,textarea,button{font:inherit;color:inherit}
+input,textarea{width:100%;padding:10px;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+h2{font-size:1.1rem;margin:18px 0 6px}
+.item{display:flex;align-items:center;gap:8px;background:var(--card);border-bottom:1px solid var(--line);padding:8px 10px}
+.item.on{background:var(--pick)}
+.item i{flex:none}.item span{flex:1}.item i{font-style:normal;font-size:1.8rem;width:40px;text-align:center}small{color:var(--mut)}
+.item button{width:38px;height:38px;border-radius:50%;border:1px solid var(--green);background:none;font-size:1.2rem;cursor:pointer}
+.item b{min-width:28px;text-align:center}
+.btn{width:100%;padding:12px;border:0;border-radius:8px;background:var(--green);color:var(--on);font-weight:bold;cursor:pointer;display:block;text-align:center;text-decoration:none;margin-top:8px}
+#bar{position:fixed;bottom:0;left:0;right:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+#cart{margin-top:24px}
+#msg{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header><h1>طلبات المحل 🥬</h1><p>يلدا، ريف دمشق. اختر أغراضك من البيت ونحن نجهزها</p></header>
+<main>
+<textarea id="note" rows="3" placeholder="اكتب طلبك هون إذا بدك، مثلاً: كيلو خيار، نص كيلو بندورة، شمعتين"></textarea>
+<button class="btn" type="button" onclick="document.getElementById('cart').scrollIntoView()">تابع لإرسال الطلب</button>
+<p>أو اختر من القائمة:</p>
+<input id="q" type="search" placeholder="ابحث: بندورة، رز، زيت…">
+<div id="list"></div>
+<section id="cart">
+<h2>سلتك</h2>
+<div id="sum"></div>
+<input id="name" placeholder="اسمك">
+<input id="addr" placeholder="العنوان (أو اكتب: أستلم من المحل)">
+<button class="btn" id="send">أرسل الطلب على واتساب</button>
+<button class="btn" id="copy">انسخ الطلب</button>
+<p id="msg"></p>
+</section>
+</main>
+<div id="bar"><button class="btn" id="go"></button></div>
+<script>
+// ضع رقم واتساب المحل هنا مع رمز البلد، بدون + وبدون أصفار بالبداية
+const PHONE="963943513532";
+const DATA={
+"خضرة":["كيلو|بندورة,خيار,بطاطا,بصل,ثوم,باذنجان,كوسا,فليفلة خضرا,فليفلة حمرا,فليفلة حارة,جزر,ملفوف,زهرة,فاصولياء,بامية,بازلاء,فول أخضر,شوندر,لفت,يقطين,ليمون","ربطة|بقدونس,نعنع,كزبرة,جرجير,سبانخ,سلق,ملوخية,بصل أخضر,فجل,زعتر أخضر","حبة|خس,بروكلي,ذرة","علبة|فطر"],
+"فواكه":["كيلو|تفاح,موز,برتقال,يوسفي,عنب,رمان,إجاص,دراق,مشمش,كرز,تين,كيوي,تمر","حبة|بطيخ,شمام,أناناس,مانجا,أفوكادو","علبة|فراولة"],
+"حبوب ومونة":["كيلو|رز,برغل,عدس,حمص,فول يابس,فاصولياء يابسة,فريكة,طحين,سميد,سكر,ملح","كيس|معكرونة,شعيرية,خبز,خبز توست"],
+"زيوت ومعلبات":["ليتر|زيت زيتون,زيت دوار الشمس,خل,دبس رمان","علبة|سمنة,رب البندورة,تونة,سردين,فول معلب,حمص معلب,طحينة,حلاوة,مربى,دبس,عسل,زيتون,مكدوس"],
+"ألبان وبيض":["علبة|لبن,لبنة,زبدة,قشطة","كيلو|جبنة بيضا,جبنة قشقوان","ليتر|حليب","طبق|بيض"],
+"بهارات ومشروبات":["علبة|شاي,قهوة,متة,نسكافيه,كاكاو,كمون,فلفل أسود,بهارات مشكلة,سماق,زعتر ناشف,بابريكا,نعنع يابس,مكعبات مرقة,خميرة,بيكنغ باودر","قنينة|مي,عصير,مشروب غازي"],
+"تسالي":["كيس|شيبس,بزر,فستق,مكسرات","علبة|بسكوت,شوكولا,علكة"],
+"تنظيف وعناية":["علبة|مسحوق غسيل,سائل جلي,كلور,منظف أرضيات,صابون,شامبو,معجون أسنان,فرشاة أسنان,محارم,ورق تواليت,حفاضات,فوط صحية,أكياس زبالة,ليف جلي,كبريت,شمع,بطاريات"]};
+const items=[];
+for(const c in DATA)for(const g of DATA[c]){const[u,l]=g.split("|");for(const n of l.split(","))items.push({c,n,u})}
+const E={};"بندورة🍅 رب_البندورة🥫 خيار🥒 كوسا🥒 بطاطا🥔 بصل🧅 ثوم🧄 باذنجان🍆 فليفلة_خضرا🫑 فليفلة_حمرا🫑 فليفلة_حارة🌶️ جزر🥕 ملفوف🥬 خس🥬 سبانخ🥬 ملوخية🌿 بقدونس🌿 نعنع🌿 كزبرة🌿 بازلاء🫛 فاصولياء🫛 فول_أخضر🫛 بروكلي🥦 زهرة🥦 ذرة🌽 فطر🍄 ليمون🍋 تفاح🍎 موز🍌 برتقال🍊 يوسفي🍊 عنب🍇 إجاص🍐 دراق🍑 مشمش🍑 كرز🍒 كيوي🥝 بطيخ🍉 شمام🍈 أناناس🍍 مانجا🥭 أفوكادو🥑 فراولة🍓 رز🍚 خبز🫓 خبز_توست🍞 معكرونة🍝 ملح🧂 زيت_زيتون🫒 زيتون🫒 عسل🍯 تونة🐟 سردين🐟 زبدة🧈 جبنة_بيضا🧀 جبنة_قشقوان🧀 حليب🥛 لبن🥛 بيض🥚 شاي🍵 متة🧉 قهوة☕ نسكافيه☕ مي💧 عصير🧃 مشروب_غازي🥤 فستق🥜 مكسرات🥜 بسكوت🍪 شوكولا🍫 شمع🕯️ بطاريات🔋 صابون🧼 شامبو🧴 سائل_جلي🧴 مسحوق_غسيل🧺 ليف_جلي🧽 ورق_تواليت🧻 محارم🧻 معجون_أسنان🪥 فرشاة_أسنان🪥 أكياس_زبالة🗑️".split(" ").forEach(s=>{const m=s.match(/^([\u0600-\u06FF_]+)(.+)$/);E[m[1].replace(/_/g," ")]=m[2]});
+let cart={};try{cart=JSON.parse(localStorage.getItem("cart"))||{}}catch(e){}
+const $=id=>document.getElementById(id);
+const lines=()=>items.filter(i=>cart[i.n]).map(i=>`${i.n}: ${cart[i.n]} ${i.u}`);
+function draw(){
+ const q=$("q").value.trim();let h="",last="";
+ items.forEach((i,k)=>{if(!i.n.includes(q))return;
+  if(i.c!==last){h+=`<h2>${i.c}</h2>`;last=i.c}
+  const n=cart[i.n]||0;
+  h+=`<div class="item${n?" on":""}"><i>${E[i.n]||"🛒"}</i><span>${i.n} <small>${i.u}</small></span>${n?`<button data-k="${k}" data-d="-${i.u==="كيلو"?0.5:1}" aria-label="أنقص">−</button><b>${n}</b>`:""}<button data-k="${k}" data-d="${i.u==="كيلو"?0.5:1}" aria-label="أضف">+</button></div>`});
+ $("list").innerHTML=h||"<p>غير موجود؟ اكتبه بالملاحظات تحت.</p>";
+ const l=lines();
+ $("sum").innerHTML=l.length?l.map(x=>`<div>${x}</div>`).join(""):"<p>السلة فارغة، اضغط + لتضيف.</p>";
+ $("go").textContent=`السلة (${l.length})`;
+ try{localStorage.setItem("cart",JSON.stringify(cart))}catch(e){}
+}
+$("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;const n=items[b.dataset.k].n;cart[n]=Math.max(0,(cart[n]||0)+ +b.dataset.d);draw()};
+$("q").oninput=draw;
+$("go").onclick=()=>$("cart").scrollIntoView({behavior:"smooth"});
+function order(){
+ const name=$("name").value.trim(),addr=$("addr").value.trim(),note=$("note").value.trim();
+ if(!lines().length&&!note){$("msg").textContent="أضف غرضاً واحداً على الأقل.";return}
+ if(!name||!addr){$("msg").textContent="اكتب اسمك وعنوانك.";return}
+ return `طلب جديد\nالاسم: ${name}\nالعنوان: ${addr}\n\n${lines().join("\n")}${note?"\nطلب مكتوب:\n"+note:""}`;
+}
+$("send").onclick=()=>{const t=order();if(t){window.open(`https://wa.me/${PHONE}?text=${encodeURIComponent(t)}`,"_blank");$("msg").textContent="اضغط إرسال داخل واتساب. إذا لم يفتح، استخدم «انسخ الطلب»."}};
+$("copy").onclick=async()=>{const t=order();if(!t)return;try{await navigator.clipboard.writeText(t);$("msg").textContent="تم النسخ، الصقه برسالة للمحل."}catch(e){$("msg").textContent=t}};
+draw();
+</script>
+</body>
+</html>
